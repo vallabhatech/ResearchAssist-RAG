@@ -1,0 +1,79 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+.venv
+ResearchAssist/
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.coverage
+htmlcov/
+*.log
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*.sublime-project
+*.sublime-workspace
+
+# Data files (too large for git)
+data/raw/
+data/processed/
+artifacts/
+*.parquet
+*.csv
+*.json
+!data/qa_eval_set.json  # Keep evaluation set if small
+
+# Jupyter Notebooks
+notebooks/
+*.ipynb
+.ipynb_checkpoints/
+
+# OS
+.DS_Store
+Thumbs.db
+*.tmp
+
+# Documentation (keep only main README.md)
+DEPLOYMENT_*.md
+FIXES_*.md
+HUGGINGFACE_*.md
+QUICKSTART.md
+QDRANT_*.md
+CHANGES_*.md
+IMPLEMENTATION_*.md
+FINAL_*.md
+ADDITIONAL_*.md
+FIX_ROOT_*.md
+FILES_TO_*.md
+FILES_FOR_*.md
+PUSH_*.md
+GITHUB_*.md
+README_HF_*.md
+README_SPACE.md
+
+# Docker
+docker-compose*.yml
+!docker-compose.qdrant.yml  # Keep this one for local development
+docker/
+
+# Scripts (optional - you can keep or remove)
+# scripts/
+
+# Test files (optional - you can keep or remove)
+# src/tests/

@@ -1,0 +1,1813 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Chat - ResearchAssist-RAG</title>
+    <style>
+      :root {
+        --bg-primary: #0a0e1a;
+        --bg-secondary: #0f1419;
+        --bg-tertiary: #1a1f2e;
+        --border-color: rgba(148, 163, 184, 0.08);
+        --text-primary: #f1f5f9;
+        --text-secondary: #94a3b8;
+        --text-muted: #64748b;
+        --accent: #6366f1;
+        --accent-hover: #4f46e5;
+        --accent-light: rgba(99, 102, 241, 0.1);
+        --success: #10b981;
+        --error: #ef4444;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", system-ui, sans-serif;
+      }
+      
+      *, *::before, *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      
+      body {
+        margin: 0;
+        height: 100vh;
+        background: var(--bg-primary);
+        color: var(--text-primary);
+        display: grid;
+        grid-template-rows: auto 1fr auto; /* header, main, footer */
+        font-size: 15px;
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+        overflow: hidden; /* scrolling handled inside columns */
+      }
+      
+      /* Unified Header */
+      .header {
+        position: sticky;
+        top: 0;
+        z-index: 100;
+        background: var(--bg-secondary);
+        border-bottom: 1px solid var(--border-color);
+        backdrop-filter: blur(10px);
+      }
+      
+      .header-content {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 1rem 2rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      
+      .logo {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        text-decoration: none;
+        letter-spacing: -0.02em;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+      
+      .logo::before {
+        content: "🔬";
+        font-size: 1.5rem;
+      }
+      
+      .nav-links {
+        display: flex;
+        gap: 0.5rem;
+      }
+      
+      .nav-link {
+        color: var(--text-secondary);
+        text-decoration: none;
+        padding: 0.5rem 1rem;
+        border-radius: 8px;
+        font-size: 0.9375rem;
+        font-weight: 500;
+        transition: all 0.2s ease;
+        position: relative;
+      }
+      
+      .nav-link:hover {
+        color: var(--text-primary);
+        background: var(--accent-light);
+      }
+      
+      .nav-link.active {
+        color: var(--accent);
+        background: var(--accent-light);
+      }
+      
+      .user-menu-container {
+        position: relative;
+      }
+      
+      .user-menu-trigger {
+        display: flex;
+        align-items: center;
+        background: none;
+        border: none;
+        color: var(--text-secondary);
+        padding: 0.5rem 1rem;
+        border-radius: 8px;
+        font-size: 0.9375rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        font-family: inherit;
+      }
+      
+      .user-menu-trigger:hover {
+        color: var(--text-primary);
+        background: var(--accent-light);
+      }
+      
+      .user-menu-dropdown {
+        position: absolute;
+        top: calc(100% + 0.5rem);
+        right: 0;
+        background: var(--bg-secondary);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+        min-width: 240px;
+        z-index: 1000;
+        overflow: hidden;
+      }
+      
+      .user-menu-header {
+        display: flex;
+        align-items: center;
+        padding: 1rem;
+        gap: 0.75rem;
+      }
+      
+      .user-menu-avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: var(--accent);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: 600;
+        font-size: 0.875rem;
+        flex-shrink: 0;
+      }
+      
+      .user-menu-info {
+        flex: 1;
+        min-width: 0;
+      }
+      
+      .user-menu-name {
+        font-weight: 600;
+        color: var(--text-primary);
+        font-size: 0.9375rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      
+      .user-menu-email {
+        font-size: 0.8125rem;
+        color: var(--text-secondary);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        margin-top: 0.25rem;
+      }
+      
+      .user-menu-divider {
+        height: 1px;
+        background: var(--border-color);
+        margin: 0.5rem 0;
+      }
+      
+      .user-menu-item {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.75rem 1rem;
+        color: var(--text-primary);
+        text-decoration: none;
+        font-size: 0.9375rem;
+        transition: background 0.2s;
+      }
+      
+      .user-menu-item:hover {
+        background: var(--bg-tertiary);
+      }
+      
+      .user-menu-item svg {
+        flex-shrink: 0;
+        color: var(--text-secondary);
+      }
+      
+      .logout-modal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.75);
+        z-index: 2000;
+        align-items: center;
+        justify-content: center;
+      }
+      
+      .logout-modal.active {
+        display: flex;
+      }
+      
+      .logout-modal-content {
+        background: var(--bg-secondary);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        padding: 2rem;
+        max-width: 400px;
+        width: 90%;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+      }
+      
+      .logout-modal-title {
+        font-size: 1.25rem;
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+        color: var(--text-primary);
+      }
+      
+      .logout-modal-message {
+        color: var(--text-secondary);
+        margin-bottom: 1.5rem;
+        font-size: 0.9375rem;
+      }
+      
+      .logout-modal-actions {
+        display: flex;
+        gap: 0.75rem;
+        justify-content: flex-end;
+      }
+      
+      .logout-modal-btn {
+        padding: 0.625rem 1.25rem;
+        border-radius: 8px;
+        font-size: 0.9375rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+        border: none;
+        font-family: inherit;
+      }
+      
+      .logout-modal-btn-cancel {
+        background: var(--bg-tertiary);
+        color: var(--text-primary);
+        border: 1px solid var(--border-color);
+      }
+      
+      .logout-modal-btn-cancel:hover {
+        background: var(--bg-primary);
+      }
+      
+      .logout-modal-btn-confirm {
+        background: var(--error);
+        color: white;
+      }
+      
+      .logout-modal-btn-confirm:hover {
+        background: #dc2626;
+      }
+      
+      .nav-link.active::after {
+        content: "";
+        position: absolute;
+        bottom: -1px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 20px;
+        height: 2px;
+        background: var(--accent);
+        border-radius: 2px;
+      }
+      
+      /* Main Content */
+      .main-content {
+        display: flex;
+        height: 100%;
+        min-height: 0;
+        overflow: hidden;
+      }
+      
+      .sidebar {
+        width: 280px;
+        background: var(--bg-secondary);
+        border-right: 1px solid var(--border-color);
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        overflow: hidden; /* Fixed header and footer, scroll inside chat-list */
+      }
+      
+      .sidebar-header {
+        padding: 1.5rem;
+        border-bottom: 1px solid var(--border-color);
+      }
+      
+      .sidebar-header h2 {
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: var(--text-secondary);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        margin-bottom: 1rem;
+      }
+      
+      .btn-new-chat {
+        width: 100%;
+        background: var(--accent);
+        border: none;
+        color: #fff;
+        padding: 0.75rem;
+        border-radius: 8px;
+        font-weight: 600;
+        font-size: 0.9375rem;
+        cursor: pointer;
+        transition: all 0.2s;
+      }
+      
+      .btn-new-chat:hover {
+        background: var(--accent-hover);
+        transform: translateY(-1px);
+      }
+      
+      .btn-clear-all {
+        width: 100%;
+        background: transparent;
+        border: 1px solid var(--border-color);
+        color: var(--text-secondary);
+        padding: 0.5rem;
+        border-radius: 6px;
+        font-size: 0.8125rem;
+        cursor: pointer;
+        margin-top: 0.5rem;
+        transition: all 0.2s;
+      }
+      
+      .btn-clear-all:hover {
+        background: var(--accent-light);
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+      
+      .chat-list {
+        flex: 1;
+        overflow-y: auto;
+        padding: 0.5rem;
+      }
+      
+      .chat-item {
+        padding: 0.75rem 1rem;
+        margin-bottom: 0.25rem;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 0.15s;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      
+      .chat-item:hover {
+        background: var(--bg-tertiary);
+      }
+      
+      .chat-item.active {
+        background: var(--accent-light);
+        border: 1px solid var(--accent);
+      }
+      
+      .chat-item-name {
+        flex: 1;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 0.9375rem;
+        color: var(--text-primary);
+      }
+      
+      .chat-item-delete {
+        background: none;
+        border: none;
+        color: var(--text-muted);
+        cursor: pointer;
+        padding: 0.25rem 0.5rem;
+        border-radius: 4px;
+        opacity: 0;
+        transition: all 0.15s;
+        font-size: 1.25rem;
+        line-height: 1;
+      }
+      
+      .chat-item:hover .chat-item-delete {
+        opacity: 1;
+      }
+      
+      .chat-item-delete:hover {
+        color: var(--error);
+        background: rgba(239, 68, 68, 0.1);
+      }
+      
+      .content-area {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        min-width: 0;
+        overflow: hidden;
+      }
+      
+      .chat-header {
+        padding: 1.25rem 2rem;
+        border-bottom: 1px solid var(--border-color);
+        background: var(--bg-secondary);
+        flex-shrink: 0;
+      }
+      
+      .search-input {
+        width: 100%;
+        padding: 0.75rem 1rem;
+        border-radius: 8px;
+        border: 1px solid var(--border-color);
+        background: var(--bg-tertiary);
+        color: var(--text-primary);
+        font-size: 0.9375rem;
+        transition: all 0.2s;
+      }
+      
+      .search-input:focus {
+        outline: none;
+        border-color: var(--accent);
+        background: var(--bg-primary);
+      }
+      
+      .search-input::placeholder {
+        color: var(--text-muted);
+      }
+      
+      .search-results {
+        max-height: 400px;
+        overflow-y: auto;
+        border-bottom: 1px solid var(--border-color);
+        background: var(--bg-secondary);
+        padding: 1rem 2rem;
+      }
+      
+      .search-results-title {
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: var(--text-secondary);
+        margin-bottom: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+      
+      .search-result-item {
+        padding: 0.875rem;
+        margin-bottom: 0.5rem;
+        background: var(--bg-tertiary);
+        border-radius: 8px;
+        border: 1px solid var(--border-color);
+        cursor: pointer;
+        transition: all 0.15s;
+      }
+      
+      .search-result-item:hover {
+        background: var(--accent-light);
+        border-color: var(--accent);
+      }
+      
+      .search-result-item-title {
+        font-weight: 600;
+        margin-bottom: 0.25rem;
+        color: var(--text-primary);
+        font-size: 0.9375rem;
+      }
+      
+      .search-result-item-meta {
+        font-size: 0.8125rem;
+        color: var(--text-muted);
+      }
+      
+      .chat-messages {
+        flex: 1;
+        overflow-y: auto;
+        overflow-x: hidden;
+        padding: 2rem;
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+        min-height: 0; /* Important for flex scrolling */
+      }
+      
+      .message {
+        display: flex;
+        gap: 0.75rem;
+        max-width: 80%;
+      }
+      
+      .message.user {
+        align-self: flex-end;
+        flex-direction: row-reverse;
+      }
+      
+      .message-avatar {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 600;
+        font-size: 0.875rem;
+        flex-shrink: 0;
+      }
+      
+      .message.user .message-avatar {
+        background: var(--accent);
+        color: #fff;
+      }
+      
+      .message.assistant .message-avatar {
+        background: var(--accent-light);
+        color: var(--accent);
+      }
+      
+      .message-content {
+        flex: 1;
+      }
+      
+      .message-bubble {
+        padding: 0.875rem 1.125rem;
+        border-radius: 12px;
+        line-height: 1.6;
+        font-size: 0.9375rem;
+        white-space: pre-wrap;
+      }
+      
+      .message.user .message-bubble {
+        background: var(--accent);
+        color: #fff;
+      }
+      
+      .message.assistant .message-bubble {
+        background: var(--bg-tertiary);
+        border: 1px solid var(--border-color);
+        color: var(--text-primary);
+      }
+      
+      .message.loading .message-content {
+        display: flex;
+        align-items: center;
+        padding: 0.5rem 0;
+      }
+      
+      .typing-indicator {
+        display: flex;
+        gap: 0.25rem;
+        align-items: center;
+        padding: 0.5rem 0;
+      }
+      
+      .typing-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--text-secondary);
+        animation: typing 1.4s infinite;
+      }
+      
+      .typing-dot:nth-child(2) {
+        animation-delay: 0.2s;
+      }
+      
+      .typing-dot:nth-child(3) {
+        animation-delay: 0.4s;
+      }
+      
+      @keyframes typing {
+        0%, 60%, 100% {
+          opacity: 0.3;
+          transform: translateY(0);
+        }
+        30% {
+          opacity: 1;
+          transform: translateY(-4px);
+        }
+      }
+      
+      .citations {
+        margin-top: 1rem;
+        padding-top: 1rem;
+        border-top: 1px solid var(--border-color);
+      }
+      
+      .citations-title {
+        font-size: 0.8125rem;
+        font-weight: 600;
+        color: var(--text-secondary);
+        margin-bottom: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+      
+      .citation-item {
+        padding: 0.75rem;
+        margin-bottom: 0.5rem;
+        background: var(--bg-secondary);
+        border-radius: 8px;
+        border: 1px solid var(--border-color);
+        cursor: pointer;
+        transition: all 0.15s;
+      }
+      
+      .citation-item:hover {
+        background: var(--accent-light);
+        border-color: var(--accent);
+      }
+      
+      .citation-title {
+        font-weight: 600;
+        margin-bottom: 0.25rem;
+        color: var(--accent);
+        font-size: 0.9375rem;
+      }
+      
+      .citation-meta {
+        font-size: 0.8125rem;
+        color: var(--text-muted);
+      }
+      
+      .input-area {
+        padding: 1.5rem 2rem;
+        border-top: 1px solid var(--border-color);
+        background: var(--bg-secondary);
+        flex-shrink: 0;
+      }
+      
+      .input-container {
+        display: flex;
+        gap: 0.75rem;
+        align-items: flex-end;
+      }
+      
+      textarea {
+        flex: 1;
+        min-height: 52px;
+        max-height: 200px;
+        padding: 0.875rem 1rem;
+        border-radius: 10px;
+        border: 1px solid var(--border-color);
+        background: var(--bg-tertiary);
+        color: var(--text-primary);
+        font-size: 0.9375rem;
+        resize: vertical;
+        font-family: inherit;
+        line-height: 1.5;
+        transition: all 0.2s;
+      }
+      
+      textarea:focus {
+        outline: none;
+        border-color: var(--accent);
+        background: var(--bg-primary);
+      }
+      
+      textarea::placeholder {
+        color: var(--text-muted);
+      }
+      
+      button.send-btn {
+        background: var(--accent);
+        border: none;
+        color: #fff;
+        padding: 0.875rem 1.5rem;
+        border-radius: 10px;
+        font-weight: 600;
+        font-size: 0.9375rem;
+        cursor: pointer;
+        transition: all 0.2s;
+        height: fit-content;
+      }
+      
+      button.send-btn:hover:not(:disabled) {
+        background: var(--accent-hover);
+        transform: translateY(-1px);
+      }
+      
+      button.send-btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        transform: none;
+      }
+      
+      .status {
+        padding: 0.75rem 0;
+        font-size: 0.8125rem;
+        color: var(--text-muted);
+      }
+      
+      .modal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.75);
+        z-index: 1000;
+        align-items: center;
+        justify-content: center;
+        backdrop-filter: blur(4px);
+      }
+      
+      .modal.active {
+        display: flex;
+      }
+      
+      .modal-content {
+        background: var(--bg-secondary);
+        border: 1px solid var(--border-color);
+        border-radius: 16px;
+        padding: 2rem;
+        max-width: 600px;
+        max-height: 80vh;
+        overflow-y: auto;
+        width: 90%;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+      }
+      
+      .modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+      }
+      
+      .modal-header h2 {
+        font-size: 1.25rem;
+        font-weight: 700;
+      }
+      
+      .modal-close {
+        background: none;
+        border: none;
+        color: var(--text-secondary);
+        font-size: 1.5rem;
+        cursor: pointer;
+        padding: 0;
+        width: 32px;
+        height: 32px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        transition: all 0.15s;
+      }
+      
+      .modal-close:hover {
+        background: var(--bg-tertiary);
+        color: var(--text-primary);
+      }
+      
+      .modal-actions {
+        display: flex;
+        gap: 0.75rem;
+        margin-top: 1.5rem;
+      }
+      
+      .modal-btn {
+        padding: 0.75rem 1.25rem;
+        border-radius: 8px;
+        border: none;
+        font-weight: 600;
+        font-size: 0.9375rem;
+        cursor: pointer;
+        transition: all 0.2s;
+      }
+      
+      .btn-primary {
+        background: var(--accent);
+        color: #fff;
+      }
+      
+      .btn-primary:hover {
+        background: var(--accent-hover);
+      }
+      
+      .btn-secondary {
+        background: transparent;
+        border: 1px solid var(--border-color);
+        color: var(--text-secondary);
+      }
+      
+      .btn-secondary:hover {
+        background: var(--bg-tertiary);
+        color: var(--text-primary);
+      }
+      
+      /* Unified Footer */
+      .footer {
+        background: var(--bg-secondary);
+        border-top: 1px solid var(--border-color);
+        padding: 1.5rem 0;
+        flex-shrink: 0;
+      }
+      
+      .footer-bottom {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 1rem;
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 0 2rem;
+      }
+      
+      .footer-text {
+        color: var(--text-muted);
+        font-size: 0.8125rem;
+      }
+      
+      @media (max-width: 768px) {
+        .sidebar {
+          width: 240px;
+        }
+        .message {
+          max-width: 90%;
+        }
+        .header-content {
+          padding: 1rem 1.5rem;
+        }
+        .chat-header, .input-area {
+          padding-left: 1.5rem;
+          padding-right: 1.5rem;
+        }
+        .chat-messages {
+          padding: 1.5rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Unified Header -->
+    <header class="header">
+      <div class="header-content">
+        <a href="/app" class="logo">ResearchAssist-RAG</a>
+        <nav class="nav-links">
+          <a href="/about" class="nav-link">About</a>
+          <a href="/app" class="nav-link active">Chat</a>
+          <a href="/upload" class="nav-link">Upload</a>
+          <div class="user-menu-container" id="user-menu-container" style="display: none; position: relative;">
+            <button class="user-menu-trigger" id="user-menu-trigger" onclick="toggleUserMenu(event)">
+              <span id="user-menu-username"></span>
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" style="margin-left: 0.5rem;">
+                <path d="M4.427 6.427l3.396 3.396a.25.25 0 00.354 0l3.396-3.396A.25.25 0 0011.396 6H4.604a.25.25 0 00-.177.427z"></path>
+              </svg>
+            </button>
+            <div class="user-menu-dropdown" id="user-menu-dropdown" style="display: none;">
+              <div class="user-menu-header">
+                <div class="user-menu-avatar">
+                  <span id="user-menu-avatar-text"></span>
+                </div>
+                <div class="user-menu-info">
+                  <div class="user-menu-name" id="user-menu-name"></div>
+                  <div class="user-menu-email" id="user-menu-email"></div>
+                </div>
+              </div>
+              <div class="user-menu-divider"></div>
+              <a href="/change-password" class="user-menu-item">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                  <path d="M8 0a8 8 0 100 16A8 8 0 008 0zm0 1a7 7 0 110 14A7 7 0 018 1zM5.854 4.646a.5.5 0 10-.708.708L7.293 8l-2.147 2.646a.5.5 0 00.708.708L8 8.707l2.146 2.647a.5.5 0 00.708-.708L8.707 8l2.147-2.646a.5.5 0 00-.708-.708L8 7.293 5.854 4.646z"/>
+                </svg>
+                Change Password
+              </a>
+              <div class="user-menu-divider"></div>
+              <a href="#" class="user-menu-item" onclick="showLogoutModal(); return false;">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                  <path d="M2 2.75C2 1.784 2.784 1 3.75 1h2.5a.75.75 0 010 1.5h-2.5a.25.25 0 00-.25.25v10.5c0 .138.112.25.25.25h2.5a.75.75 0 010 1.5h-2.5A1.75 1.75 0 012 13.25V2.75z"/>
+                  <path d="M6.22 4.22a.75.75 0 011.06 0l4.25 4.25a.75.75 0 010 1.06l-4.25 4.25a.75.75 0 11-1.06-1.06L9.94 9.5H5.75a.75.75 0 010-1.5h4.19L6.22 5.28a.75.75 0 010-1.06z"/>
+                </svg>
+                Sign out
+              </a>
+            </div>
+          </div>
+          <a href="/login" class="nav-link" id="login-btn" style="display: none;">Login / Register</a>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <div class="sidebar">
+        <div class="sidebar-header">
+          <h2>Chat Sessions</h2>
+          <button class="btn-new-chat" onclick="createNewChat()">+ New Chat</button>
+          <button class="btn-clear-all" onclick="clearAllChats()">Clear All</button>
+        </div>
+        <div class="chat-list" id="chat-list"></div>
+      </div>
+
+      <div class="content-area">
+        <div class="chat-header">
+          <input
+            type="text"
+            class="search-input"
+            id="search-input"
+            placeholder="Search for a paper by title or DOI"
+            onkeypress="handleSearchKeyPress(event)"
+          />
+        </div>
+
+        <div class="search-results" id="search-results" style="display: none;"></div>
+
+        <div class="chat-messages" id="chat-messages"></div>
+
+        <div class="input-area">
+          <div class="input-container">
+            <textarea
+              id="question-input"
+              placeholder="Ask a question about scientific articles..."
+              rows="2"
+              onkeypress="handleQuestionKeyPress(event)"
+            ></textarea>
+            <button class="send-btn" id="send-btn" onclick="sendQuestion()">Send</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Logout Confirmation Modal -->
+    <div class="logout-modal" id="logout-modal">
+      <div class="logout-modal-content">
+        <div class="logout-modal-title">Sign Out</div>
+        <div class="logout-modal-message">Are you sure you want to sign out?</div>
+        <div class="logout-modal-actions">
+          <button class="logout-modal-btn logout-modal-btn-cancel" onclick="hideLogoutModal()">Cancel</button>
+          <button class="logout-modal-btn logout-modal-btn-confirm" onclick="confirmLogout()">Sign Out</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Paper Detail Modal -->
+    <div class="modal" id="paper-modal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 id="modal-title">Paper Details</h2>
+          <button class="modal-close" onclick="closePaperModal()">×</button>
+        </div>
+        <div id="modal-body"></div>
+        <div class="modal-actions">
+          <button class="modal-btn btn-primary" id="modal-pdf-btn" onclick="downloadPDF()">Download PDF</button>
+          <button class="modal-btn btn-primary" id="modal-summary-btn" onclick="generateSummary()">Summarize</button>
+          <button class="modal-btn btn-secondary" onclick="closePaperModal()">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Simplified Footer -->
+    <footer class="footer">
+        <div class="footer-bottom">
+          <p class="footer-text">© 2024 ResearchAssist-RAG. Built for scientific research.</p>
+          <p class="footer-text">LLM-based QA over arXiv papers with proper citations.</p>
+      </div>
+    </footer>
+
+    <script>
+      let currentConversationId = null;
+      let conversations = {};
+      let currentPaperDocId = null;
+      let currentUser = null;
+      let isLoadingChatHistory = false; // Flag to prevent duplicate loading
+      
+      async function checkAuthentication() {
+        try {
+          const response = await fetch('/auth/me', {
+            credentials: 'include',
+          });
+          if (response.ok) {
+            currentUser = await response.json();
+            updateUserDisplay();
+            return true;
+          } else {
+            currentUser = null;
+            updateUserDisplay();
+            return false;
+          }
+        } catch (error) {
+          currentUser = null;
+          updateUserDisplay();
+          return false;
+        }
+      }
+      
+      function updateUserDisplay() {
+        const userMenuContainer = document.getElementById('user-menu-container');
+        const userMenuUsername = document.getElementById('user-menu-username');
+        const userMenuName = document.getElementById('user-menu-name');
+        const userMenuEmail = document.getElementById('user-menu-email');
+        const userMenuAvatarText = document.getElementById('user-menu-avatar-text');
+        const loginBtn = document.getElementById('login-btn');
+        
+        if (currentUser) {
+          if (userMenuContainer) {
+            userMenuContainer.style.display = 'block';
+          }
+          if (userMenuUsername) {
+            userMenuUsername.textContent = currentUser.username;
+          }
+          if (userMenuName) {
+            userMenuName.textContent = currentUser.username;
+          }
+          if (userMenuEmail) {
+            userMenuEmail.textContent = currentUser.email || '';
+          }
+          if (userMenuAvatarText) {
+            const initials = currentUser.username.substring(0, 2).toUpperCase();
+            userMenuAvatarText.textContent = initials;
+          }
+          if (loginBtn) {
+            loginBtn.style.display = 'none';
+          }
+        } else {
+          if (userMenuContainer) {
+            userMenuContainer.style.display = 'none';
+          }
+          if (loginBtn) {
+            loginBtn.style.display = 'block';
+          }
+        }
+      }
+      
+      function toggleUserMenu(event) {
+        event.stopPropagation();
+        const dropdown = document.getElementById('user-menu-dropdown');
+        if (dropdown) {
+          const isVisible = dropdown.style.display === 'block';
+          dropdown.style.display = isVisible ? 'none' : 'block';
+          
+          if (!isVisible) {
+            setTimeout(() => {
+              document.addEventListener('click', closeUserMenu);
+            }, 0);
+          }
+        }
+      }
+      
+      function closeUserMenu() {
+        const dropdown = document.getElementById('user-menu-dropdown');
+        if (dropdown) {
+          dropdown.style.display = 'none';
+        }
+        document.removeEventListener('click', closeUserMenu);
+      }
+      
+      function showLogoutModal() {
+        closeUserMenu();
+        const modal = document.getElementById('logout-modal');
+        if (modal) {
+          modal.classList.add('active');
+        }
+      }
+      
+      function hideLogoutModal() {
+        const modal = document.getElementById('logout-modal');
+        if (modal) {
+          modal.classList.remove('active');
+        }
+      }
+      
+      async function confirmLogout() {
+        hideLogoutModal();
+        try {
+          await fetch('/auth/logout', {
+            method: 'POST',
+            credentials: 'include',
+          });
+          window.location.href = '/app';
+        } catch (error) {
+          window.location.href = '/app';
+        }
+      }
+      
+      function getAuthHeaders() {
+        const headers = { 'Content-Type': 'application/json' };
+        return headers;
+      }
+
+      function getConversationIdFromUrl() {
+        const path = window.location.pathname;
+        const match = path.match(/^\/app\/(.+)$/);
+        if (match && match[1]) {
+          try {
+            return decodeURIComponent(match[1]);
+          } catch (e) {
+            return match[1];
+          }
+        }
+        return null;
+      }
+
+      async function init() {
+        // Check authentication first (but don't block page load)
+        const isAuthenticated = await checkAuthentication();
+        
+        // Always load the page, but show login prompt if not authenticated
+        const urlConvId = getConversationIdFromUrl();
+
+        if (urlConvId) {
+          // Case 1: /app/{conversation_id} - Open specific chat
+          currentConversationId = urlConvId;
+          try {
+            localStorage.setItem('lastConversationId', urlConvId);
+          } catch (e) {
+            console.warn('Could not save URL conversation to localStorage:', e);
+          }
+          // Load existing conversations but don't auto-select (we already have the ID)
+          await loadConversations(false);
+          // Load chat history only once
+          loadChatHistory(currentConversationId);
+          return;
+        } else {
+          // Case 2: /app without id - User wants new chat
+          currentConversationId = null;
+          try {
+            // Clear lastConversationId to avoid restoring previous state
+            localStorage.removeItem('lastConversationId');
+          } catch (e) {
+            console.warn('Could not clear lastConversationId from localStorage:', e);
+          }
+        }
+        
+        // Load conversation list for sidebar display only, no auto-selection
+        await loadConversations(false);
+        // Open a new chat in UI (no ID until first message is sent)
+        await createNewChat();
+      }
+
+      async function createNewChat() {
+        // Reset current conversation so backend creates a fresh one on next question
+        currentConversationId = null;
+        try {
+          localStorage.removeItem('lastConversationId');
+        } catch (e) {
+          console.warn('Could not remove last conversation from localStorage:', e);
+        }
+        document.getElementById('chat-messages').innerHTML = '';
+        updateChatList();
+      }
+
+      async function loadConversations(selectExisting = true) {
+        try {
+          const response = await fetch('/conversations', {
+            headers: getAuthHeaders(),
+          });
+          const data = await response.json();
+          const convList = document.getElementById('chat-list');
+          convList.innerHTML = '';
+
+          if (data.conversations && data.conversations.length > 0) {
+            data.conversations.forEach(conv => {
+              conversations[conv.conversation_id] = {
+                id: conv.conversation_id,
+                name: conv.display_name,
+                messages: [],
+              };
+              const item = createChatListItem(conv);
+              convList.appendChild(item);
+            });
+            
+            if (selectExisting) {
+              // Previous state: Try to auto-select an existing chat
+            if (!currentConversationId && data.conversations.length > 0) {
+                // Check if restored conversation ID exists in the list
+                const restoredId = localStorage.getItem('lastConversationId');
+                if (restoredId && data.conversations.some(c => c.conversation_id === restoredId)) {
+                  currentConversationId = restoredId;
+                  loadChatHistory(currentConversationId);
+                } else {
+              currentConversationId = data.conversations[0].conversation_id;
+              loadChatHistory(currentConversationId);
+                }
+              } else if (currentConversationId) {
+                // Verify the restored conversation exists
+                const exists = data.conversations.some(c => c.conversation_id === currentConversationId);
+                if (!exists && data.conversations.length > 0) {
+                  currentConversationId = data.conversations[0].conversation_id;
+                  loadChatHistory(currentConversationId);
+                }
+              }
+            }
+          } else {
+            // If no conversations exist, createNewChat is called in init()
+          }
+          updateChatList();
+        } catch (error) {
+          console.error('Error loading conversations:', error);
+        }
+      }
+
+      function createChatListItem(conv) {
+        const item = document.createElement('div');
+        item.className = 'chat-item';
+        if (conv.conversation_id === currentConversationId) {
+          item.classList.add('active');
+        }
+        item.innerHTML = `
+          <span class="chat-item-name" onclick="switchChat('${conv.conversation_id}')">${conv.display_name}</span>
+          <button class="chat-item-delete" onclick="deleteChat('${conv.conversation_id}', event)">×</button>
+        `;
+        return item;
+      }
+
+      function updateChatList() {
+        const convList = document.getElementById('chat-list');
+        convList.innerHTML = '';
+        Object.values(conversations).forEach(conv => {
+          const item = createChatListItem({
+            conversation_id: conv.id,
+            display_name: conv.name,
+          });
+          convList.appendChild(item);
+        });
+      }
+
+      function switchChat(conversationId) {
+        currentConversationId = conversationId;
+        // Save to localStorage
+        try {
+          localStorage.setItem('lastConversationId', conversationId);
+          // Update URL so each chat has its own route: /app/{conversation_id}
+          if (window.history && window.history.pushState) {
+            window.history.pushState(null, '', `/app/${encodeURIComponent(conversationId)}`);
+          }
+        } catch (e) {
+          console.warn('Could not save last conversation to localStorage:', e);
+        }
+        loadChatHistory(conversationId);
+        updateChatList();
+      }
+
+      async function deleteChat(conversationId, event) {
+        event.stopPropagation();
+        if (confirm('Are you sure you want to delete this chat session?')) {
+          try {
+            await fetch(`/conversations/${conversationId}`, {
+              method: 'DELETE',
+              headers: getAuthHeaders(),
+            });
+            delete conversations[conversationId];
+            if (currentConversationId === conversationId) {
+              currentConversationId = null;
+              document.getElementById('chat-messages').innerHTML = '';
+            }
+            await loadConversations();
+          } catch (error) {
+            console.error('Error deleting chat:', error);
+          }
+        }
+      }
+
+      async function clearAllChats() {
+        if (confirm('Are you sure you want to delete all chat sessions?')) {
+          try {
+            await fetch('/conversations', {
+              method: 'DELETE',
+              headers: getAuthHeaders(),
+            });
+            conversations = {};
+            currentConversationId = null;
+            document.getElementById('chat-messages').innerHTML = '';
+            await loadConversations();
+          } catch (error) {
+            console.error('Error clearing chats:', error);
+          }
+        }
+      }
+
+      async function sendQuestion() {
+        const input = document.getElementById('question-input');
+        const question = input.value.trim();
+        if (!question) return;
+        
+        if (!currentUser) {
+          addMessage('user', question);
+          input.value = '';
+          addLoadingMessage();
+          setTimeout(() => {
+            removeLoadingMessage();
+            addMessage('assistant', 'Please login or register to use the chat. Use the "Login / Register" button in the header.');
+          }, 500);
+          return;
+        }
+
+        // Hide search results and show chat messages when starting a conversation
+        document.getElementById('search-results').style.display = 'none';
+        document.getElementById('chat-messages').style.display = 'flex';
+
+        addMessage('user', question);
+        input.value = '';
+        updateStatus('Generating answer...');
+        document.getElementById('send-btn').disabled = true;
+        
+        // Show loading indicator
+        addLoadingMessage();
+
+        try {
+          const response = await fetch('/rag/ask', {
+            method: 'POST',
+            headers: getAuthHeaders(),
+            body: JSON.stringify({
+              question: question,
+              conversation_id: currentConversationId,
+            }),
+          });
+
+          if (!response.ok) {
+            const error = await response.json();
+            throw new Error(error.detail || 'Failed to generate answer');
+          }
+
+          const data = await response.json();
+          addMessage('assistant', data.answer, data.citations);
+          // Save citations to localStorage for persistence
+          if (data.citations && data.citations.length > 0) {
+            saveCitationsToStorage(data.conversation_id || currentConversationId, data.answer, data.citations);
+          }
+          updateStatus('Done.');
+          
+          if (data.conversation_id) {
+            currentConversationId = data.conversation_id;
+            try {
+              localStorage.setItem('lastConversationId', data.conversation_id);
+              // Ensure URL reflects current conversation
+              if (window.history && window.history.pushState) {
+                window.history.pushState(null, '', `/app/${encodeURIComponent(data.conversation_id)}`);
+              }
+            } catch (e) {
+              console.warn('Could not persist conversation ID:', e);
+            }
+            await loadConversations();
+          }
+        } catch (error) {
+          removeLoadingMessage(); // Remove loading indicator on error
+          updateStatus('Error: ' + error.message);
+          addMessage('assistant', 'Sorry, I encountered an error: ' + error.message);
+        } finally {
+          document.getElementById('send-btn').disabled = false;
+        }
+      }
+
+      function addLoadingMessage() {
+        const messagesDiv = document.getElementById('chat-messages');
+        // Remove any existing loading message
+        const existingLoading = messagesDiv.querySelector('.message.loading');
+        if (existingLoading) {
+          existingLoading.remove();
+        }
+        
+        const messageDiv = document.createElement('div');
+        messageDiv.className = 'message assistant loading';
+        messageDiv.id = 'loading-message';
+        
+        const avatar = document.createElement('div');
+        avatar.className = 'message-avatar';
+        avatar.textContent = 'AI';
+        
+        const contentDiv = document.createElement('div');
+        contentDiv.className = 'message-content';
+        
+        // No bubble, just typing indicator directly
+        const typingIndicator = document.createElement('div');
+        typingIndicator.className = 'typing-indicator';
+        typingIndicator.innerHTML = `
+          <div class="typing-dot"></div>
+          <div class="typing-dot"></div>
+          <div class="typing-dot"></div>
+        `;
+        
+        contentDiv.appendChild(typingIndicator);
+        messageDiv.appendChild(avatar);
+        messageDiv.appendChild(contentDiv);
+        messagesDiv.appendChild(messageDiv);
+        
+        // Scroll to bottom
+        requestAnimationFrame(() => {
+          messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        });
+      }
+      
+      function removeLoadingMessage() {
+        const loadingMessage = document.getElementById('loading-message');
+        if (loadingMessage) {
+          loadingMessage.remove();
+        }
+      }
+
+      function addMessage(role, content, citations = []) {
+        // Remove loading message if it exists
+        removeLoadingMessage();
+        
+        const messagesDiv = document.getElementById('chat-messages');
+        const messageDiv = document.createElement('div');
+        messageDiv.className = `message ${role}`;
+        
+        const avatar = document.createElement('div');
+        avatar.className = 'message-avatar';
+        avatar.textContent = role === 'user' ? 'U' : 'AI';
+        
+        const contentDiv = document.createElement('div');
+        contentDiv.className = 'message-content';
+        
+        const bubble = document.createElement('div');
+        bubble.className = 'message-bubble';
+        bubble.textContent = content;
+        
+        contentDiv.appendChild(bubble);
+        
+        if (citations && citations.length > 0) {
+          const citationsDiv = document.createElement('div');
+          citationsDiv.className = 'citations';
+          citationsDiv.innerHTML = '<div class="citations-title">Citations:</div>';
+          
+          citations.forEach(citation => {
+            const citationItem = document.createElement('div');
+            citationItem.className = 'citation-item';
+
+            citationItem.innerHTML = `
+              <div class="citation-title">${citation.title}</div>
+              <div class="citation-meta">
+                ID: ${citation.doc_id}${citation.score ? ` · Score: ${citation.score.toFixed(3)}` : ''}
+              </div>
+            `;
+            citationItem.onclick = () => showPaperDetails(citation.doc_id, citation.title);
+            citationsDiv.appendChild(citationItem);
+          });
+          
+          contentDiv.appendChild(citationsDiv);
+        }
+        
+        messageDiv.appendChild(avatar);
+        messageDiv.appendChild(contentDiv);
+        messagesDiv.appendChild(messageDiv);
+        // Scroll to bottom after adding message
+        requestAnimationFrame(() => {
+        messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        });
+      }
+
+      async function loadChatHistory(conversationId) {
+        // Prevent duplicate loading
+        if (isLoadingChatHistory) {
+          console.log('Already loading chat history, skipping duplicate call');
+          return;
+        }
+        
+        isLoadingChatHistory = true;
+        const messagesDiv = document.getElementById('chat-messages');
+        messagesDiv.innerHTML = '';
+        
+        // Hide search results and show chat messages
+        document.getElementById('search-results').style.display = 'none';
+        messagesDiv.style.display = 'flex';
+
+        try {
+          const response = await fetch(`/conversations/${conversationId}/messages`, {
+            headers: getAuthHeaders(),
+          });
+          if (!response.ok) {
+            console.error('Error loading conversation messages', response.status);
+            isLoadingChatHistory = false;
+            return;
+          }
+          const data = await response.json();
+          if (Array.isArray(data.messages)) {
+            data.messages.forEach(msg => {
+              if (!msg || !msg.role || !msg.content) return;
+              // Try to load citations from localStorage if available
+              const citations = loadCitationsFromStorage(conversationId, msg.content);
+              addMessage(msg.role, msg.content, citations);
+            });
+          }
+          // Scroll to bottom after loading - use requestAnimationFrame for better reliability
+          requestAnimationFrame(() => {
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+          });
+          // Also try after a short delay to ensure content is rendered
+          setTimeout(() => {
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+          }, 200);
+        } catch (error) {
+          console.error('Error loading conversation messages:', error);
+        } finally {
+          isLoadingChatHistory = false;
+        }
+      }
+      
+      // Store citations in localStorage for persistence
+      // Use a hash of message content for better matching
+      function getMessageHash(content) {
+        // Simple hash function for message content
+        let hash = 0;
+        const str = content.substring(0, 100); // Use first 100 chars
+        for (let i = 0; i < str.length; i++) {
+          const char = str.charCodeAt(i);
+          hash = ((hash << 5) - hash) + char;
+          hash = hash & hash; // Convert to 32bit integer
+        }
+        return Math.abs(hash).toString(36);
+      }
+      
+      function saveCitationsToStorage(conversationId, messageContent, citations) {
+        if (!citations || citations.length === 0) return;
+        try {
+          const messageHash = getMessageHash(messageContent);
+          const key = `citations_${conversationId}_${messageHash}`;
+          localStorage.setItem(key, JSON.stringify(citations));
+        } catch (e) {
+          console.warn('Could not save citations to localStorage:', e);
+        }
+      }
+      
+      function loadCitationsFromStorage(conversationId, messageContent) {
+        try {
+          const messageHash = getMessageHash(messageContent);
+          const key = `citations_${conversationId}_${messageHash}`;
+          const stored = localStorage.getItem(key);
+          return stored ? JSON.parse(stored) : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      async function handleSearchKeyPress(event) {
+        if (event.key === 'Enter') {
+          const query = event.target.value.trim();
+          if (!query) {
+            document.getElementById('search-results').style.display = 'none';
+            return;
+          }
+          
+          if (!currentUser) {
+            const searchResultsDiv = document.getElementById('search-results');
+            searchResultsDiv.innerHTML = '<div class="search-results-title" style="color: var(--text-secondary); line-height: 1.6;">Please login or register to search for papers. Use the "Login / Register" button in the header.</div>';
+            searchResultsDiv.style.display = 'block';
+            document.getElementById('chat-messages').style.display = 'none';
+            event.target.value = '';
+            return;
+          }
+          
+          updateStatus('Searching...');
+          const searchResultsDiv = document.getElementById('search-results');
+          searchResultsDiv.innerHTML = '<div class="search-results-title">Searching...</div>';
+          searchResultsDiv.style.display = 'block';
+          
+          document.getElementById('chat-messages').style.display = 'none';
+          
+          try {
+            const response = await fetch(`/search?q=${encodeURIComponent(query)}`, {
+              headers: getAuthHeaders(),
+            });
+            
+            if (!response.ok) {
+              throw new Error(`Search failed: ${response.status}`);
+            }
+            
+            const data = await response.json();
+            
+            if (data.results && data.results.length > 0) {
+              // Display search results
+              let resultsHTML = `<div class="search-results-title">Found ${data.total} result${data.total !== 1 ? 's' : ''}</div>`;
+              
+              data.results.forEach((result, index) => {
+                // Build metadata string
+                let metaParts = [];
+                if (result.arxiv_id) {
+                  metaParts.push(`arXiv: ${result.arxiv_id.replace('arXiv:', '')}`);
+                }
+                if (result.doi) {
+                  metaParts.push(`DOI: ${result.doi}`);
+                }
+                if (result.year) {
+                  metaParts.push(`Year: ${result.year}`);
+                }
+                if (result.match_type) {
+                  const matchTypeLabels = {
+                    'exact_title': 'Exact match',
+                    'starts_with_title': 'Starts with',
+                    'contains_title': 'Contains',
+                    'exact_doi': 'Exact DOI',
+                    'contains_doi': 'DOI contains'
+                  };
+                  metaParts.push(matchTypeLabels[result.match_type] || result.match_type);
+                }
+                
+                const metaText = metaParts.length > 0 ? metaParts.join(' · ') : `ID: ${result.doc_id}`;
+                
+                resultsHTML += `
+                  <div class="search-result-item" data-doc-id="${result.doc_id}" data-title="${result.title.replace(/"/g, '&quot;')}">
+                    <div class="search-result-item-title">${result.title}</div>
+                    <div class="search-result-item-meta">${metaText}</div>
+                  </div>
+                `;
+              });
+              
+              // Render HTML first
+              searchResultsDiv.innerHTML = resultsHTML;
+              
+              // Add event listeners after rendering
+              searchResultsDiv.querySelectorAll('.search-result-item').forEach(item => {
+                item.addEventListener('click', () => {
+                  const docId = item.getAttribute('data-doc-id');
+                  const title = item.getAttribute('data-title');
+                  showPaperDetails(docId, title);
+                });
+              });
+              
+              updateStatus(`Found ${data.total} result${data.total !== 1 ? 's' : ''}`);
+            } else {
+              // Show message from backend if available
+              const message = data.message || 'No results found';
+              searchResultsDiv.innerHTML = `<div class="search-results-title" style="color: var(--text-secondary); line-height: 1.6;">${message}</div>`;
+              updateStatus('No results found');
+            }
+          } catch (error) {
+            searchResultsDiv.innerHTML = `<div class="search-results-title" style="color: var(--error);">Search error: ${error.message}</div>`;
+            updateStatus('Search error: ' + error.message);
+          }
+        }
+      }
+      
+      // Function to clear search results and show chat messages
+      function clearSearchResults() {
+        document.getElementById('search-results').style.display = 'none';
+        document.getElementById('chat-messages').style.display = 'flex';
+        document.getElementById('search-input').value = '';
+      }
+
+      async function showPaperDetails(docId, title) {
+        currentPaperDocId = docId;
+        document.getElementById('modal-title').textContent = title;
+        document.getElementById('modal-body').innerHTML = '<p>Loading...</p>';
+        document.getElementById('paper-modal').classList.add('active');
+
+        try {
+          const response = await fetch(`/papers/${docId}`, {
+            headers: getAuthHeaders(),
+          });
+          if (!response.ok) {
+            throw new Error(`Failed to load paper: ${response.status}`);
+          }
+          const data = await response.json();
+          
+          // Store pdf_url globally for downloadPDF function
+          window.currentPaperPdfUrl = data.pdf_url || null;
+          
+          // Do not display abstract in modal - match screenshot design
+          document.getElementById('modal-body').innerHTML = `
+            <p><strong>Document ID:</strong> ${data.doc_id || docId}</p>
+            ${data.categories ? `<p><strong>Categories:</strong> ${data.categories}</p>` : ''}
+            ${data.arxiv_url ? `<p><a href="${data.arxiv_url}" target="_blank" style="color: var(--accent);">View on arXiv</a></p>` : ''}
+          `;
+        } catch (error) {
+          document.getElementById('modal-body').innerHTML = `<p>Error loading paper details: ${error.message}</p>`;
+        }
+      }
+
+      function closePaperModal() {
+        document.getElementById('paper-modal').classList.remove('active');
+        currentPaperDocId = null;
+      }
+
+      async function downloadPDF() {
+        if (!currentPaperDocId) return;
+        
+        // If we have pdf_url from metadata, use it directly
+        if (window.currentPaperPdfUrl) {
+          window.open(window.currentPaperPdfUrl, '_blank');
+          return;
+        }
+        
+        // Fallback: check if it's an arXiv ID and construct URL
+        const isArxivId = /^\d{4}\.\d{4,5}$/.test(currentPaperDocId);
+        if (isArxivId) {
+          window.open(`https://arxiv.org/pdf/${currentPaperDocId}.pdf`, '_blank');
+          return;
+        }
+        
+        // Last resort: try the API endpoint
+        window.open(`/papers/${currentPaperDocId}/pdf`, '_blank');
+      }
+
+      async function generateSummary() {
+        if (!currentPaperDocId) return;
+        
+        document.getElementById('modal-summary-btn').disabled = true;
+        const modalBody = document.getElementById('modal-body');
+        
+        // Remove existing summary section if it exists
+        const existingSummary = modalBody.querySelector('#summary-section');
+        if (existingSummary) {
+          existingSummary.remove();
+        }
+        
+        // Remove existing loading indicator if it exists
+        const existingLoading = document.getElementById('summary-loading');
+        if (existingLoading) {
+          existingLoading.remove();
+        }
+        
+        const loadingIndicator = document.createElement('p');
+        loadingIndicator.id = 'summary-loading';
+        loadingIndicator.innerHTML = '<em>Generating summary...</em>';
+        modalBody.appendChild(loadingIndicator);
+        
+        try {
+          const response = await fetch(`/papers/${currentPaperDocId}/summary`, {
+            method: 'POST',
+            headers: getAuthHeaders(),
+          });
+          
+          if (!response.ok) {
+            throw new Error(`Failed to generate summary: ${response.status}`);
+          }
+          
+          const data = await response.json();
+          
+          // Remove loading indicator
+          const loadingEl = document.getElementById('summary-loading');
+          if (loadingEl) {
+            loadingEl.remove();
+          }
+          
+          // Add summary section (with ID so we can remove it later)
+          const summaryDiv = document.createElement('div');
+          summaryDiv.id = 'summary-section';
+          summaryDiv.style.marginTop = '1rem';
+          summaryDiv.style.paddingTop = '1rem';
+          summaryDiv.style.borderTop = '1px solid var(--border-color)';
+          summaryDiv.innerHTML = `
+              <h3>Summary</h3>
+            <p>${data.summary || 'Summary not available.'}</p>
+          `;
+          modalBody.appendChild(summaryDiv);
+        } catch (error) {
+          // Remove loading indicator
+          const loadingEl = document.getElementById('summary-loading');
+          if (loadingEl) {
+            loadingEl.remove();
+          }
+          
+          const errorDiv = document.createElement('p');
+          errorDiv.style.color = 'var(--error)';
+          errorDiv.textContent = `Error generating summary: ${error.message}`;
+          modalBody.appendChild(errorDiv);
+        } finally {
+          document.getElementById('modal-summary-btn').disabled = false;
+        }
+      }
+
+      function handleQuestionKeyPress(event) {
+        if (event.key === 'Enter' && !event.shiftKey) {
+          event.preventDefault();
+          sendQuestion();
+        }
+      }
+
+      function updateStatus(message) {
+        const statusEl = document.getElementById('status');
+        if (statusEl) {
+          statusEl.textContent = message;
+        } else {
+          // Fallback: log to console so we don't break the flow if the element was removed
+          console.log('[status]', message);
+        }
+      }
+
+      function generateUUID() {
+        return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+          const r = Math.random() * 16 | 0;
+          const v = c === 'x' ? r : (r & 0x3 | 0x8);
+          return v.toString(16);
+        });
+      }
+
+      init();
+    </script>
+  </body>
+</html>

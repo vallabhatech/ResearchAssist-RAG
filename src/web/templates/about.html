@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>About - ResearchAssist-RAG</title>
+    <style>
+      :root {
+        --bg-primary: #0a0e1a;
+        --bg-secondary: #0f1419;
+        --bg-tertiary: #1a1f2e;
+        --border-color: rgba(148, 163, 184, 0.08);
+        --text-primary: #f1f5f9;
+        --text-secondary: #94a3b8;
+        --text-muted: #64748b;
+        --accent: #6366f1;
+        --accent-hover: #4f46e5;
+        --accent-light: rgba(99, 102, 241, 0.1);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", system-ui, sans-serif;
+      }
+      
+      *, *::before, *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: var(--bg-primary);
+        color: var(--text-primary);
+        display: flex;
+        flex-direction: column;
+        font-size: 15px;
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+      }
+      
+      /* Unified Header */
+      .header {
+        position: sticky;
+        top: 0;
+        z-index: 100;
+        background: var(--bg-secondary);
+        border-bottom: 1px solid var(--border-color);
+        backdrop-filter: blur(10px);
+      }
+      
+      .header-content {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 1rem 2rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      
+      .logo {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        text-decoration: none;
+        letter-spacing: -0.02em;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+      
+      .logo::before {
+        content: "🔬";
+        font-size: 1.5rem;
+      }
+      
+      .nav-links {
+        display: flex;
+        gap: 0.5rem;
+      }
+      
+      .nav-link {
+        color: var(--text-secondary);
+        text-decoration: none;
+        padding: 0.5rem 1rem;
+        border-radius: 8px;
+        font-size: 0.9375rem;
+        font-weight: 500;
+        transition: all 0.2s ease;
+        position: relative;
+      }
+      
+      .nav-link:hover {
+        color: var(--text-primary);
+        background: var(--accent-light);
+      }
+      
+      .nav-link.active {
+        color: var(--accent);
+        background: var(--accent-light);
+      }
+      
+      .user-menu-container {
+        position: relative;
+      }
+      
+      .user-menu-trigger {
+        display: flex;
+        align-items: center;
+        background: none;
+        border: none;
+        color: var(--text-secondary);
+        padding: 0.5rem 1rem;
+        border-radius: 8px;
+        font-size: 0.9375rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        font-family: inherit;
+      }
+      
+      .user-menu-trigger:hover {
+        color: var(--text-primary);
+        background: var(--accent-light);
+      }
+      
+      .user-menu-dropdown {
+        position: absolute;
+        top: calc(100% + 0.5rem);
+        right: 0;
+        background: var(--bg-secondary);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+        min-width: 240px;
+        z-index: 1000;
+        overflow: hidden;
+      }
+      
+      .user-menu-header {
+        display: flex;
+        align-items: center;
+        padding: 1rem;
+        gap: 0.75rem;
+      }
+      
+      .user-menu-avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: var(--accent);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: 600;
+        font-size: 0.875rem;
+        flex-shrink: 0;
+      }
+      
+      .user-menu-info {
+        flex: 1;
+        min-width: 0;
+      }
+      
+      .user-menu-name {
+        font-weight: 600;
+        color: var(--text-primary);
+        font-size: 0.9375rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      
+      .user-menu-email {
+        font-size: 0.8125rem;
+        color: var(--text-secondary);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        margin-top: 0.25rem;
+      }
+      
+      .user-menu-divider {
+        height: 1px;
+        background: var(--border-color);
+        margin: 0.5rem 0;
+      }
+      
+      .user-menu-item {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.75rem 1rem;
+        color: var(--text-primary);
+        text-decoration: none;
+        font-size: 0.9375rem;
+        transition: background 0.2s;
+      }
+      
+      .user-menu-item:hover {
+        background: var(--bg-tertiary);
+      }
+      
+      .user-menu-item svg {
+        flex-shrink: 0;
+        color: var(--text-secondary);
+      }
+      
+      .logout-modal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.75);
+        z-index: 2000;
+        align-items: center;
+        justify-content: center;
+      }
+      
+      .logout-modal.active {
+        display: flex;
+      }
+      
+      .logout-modal-content {
+        background: var(--bg-secondary);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        padding: 2rem;
+        max-width: 400px;
+        width: 90%;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+      }
+      
+      .logout-modal-title {
+        font-size: 1.25rem;
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+        color: var(--text-primary);
+      }
+      
+      .logout-modal-message {
+        color: var(--text-secondary);
+        margin-bottom: 1.5rem;
+        font-size: 0.9375rem;
+      }
+      
+      .logout-modal-actions {
+        display: flex;
+        gap: 0.75rem;
+        justify-content: flex-end;
+      }
+      
+      .logout-modal-btn {
+        padding: 0.625rem 1.25rem;
+        border-radius: 8px;
+        font-size: 0.9375rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+        border: none;
+        font-family: inherit;
+      }
+      
+      .logout-modal-btn-cancel {
+        background: var(--bg-tertiary);
+        color: var(--text-primary);
+        border: 1px solid var(--border-color);
+      }
+      
+      .logout-modal-btn-cancel:hover {
+        background: var(--bg-primary);
+      }
+      
+      .logout-modal-btn-confirm {
+        background: var(--error);
+        color: white;
+      }
+      
+      .logout-modal-btn-confirm:hover {
+        background: #dc2626;
+      }
+      
+      .nav-link.active::after {
+        content: "";
+        position: absolute;
+        bottom: -1px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 20px;
+        height: 2px;
+        background: var(--accent);
+        border-radius: 2px;
+      }
+      
+      /* Main Content */
+      .main-content {
+        flex: 1;
+        padding: 3rem 2rem;
+      }
+      
+      .container {
+        max-width: 900px;
+        margin: 0 auto;
+      }
+      
+      h1 {
+        font-size: 2.5rem;
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+        letter-spacing: -0.02em;
+      }
+      
+      h2 {
+        font-size: 1.5rem;
+        font-weight: 600;
+        margin-top: 3rem;
+        margin-bottom: 1rem;
+        color: var(--accent);
+      }
+      
+      h3 {
+        font-size: 1.125rem;
+        font-weight: 600;
+        margin-top: 1.5rem;
+        margin-bottom: 0.75rem;
+        color: var(--text-primary);
+      }
+      
+      .card {
+        background: var(--bg-secondary);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        padding: 2rem;
+        margin-bottom: 1.5rem;
+      }
+      
+      .intro {
+        margin-bottom: 2rem;
+      }
+      
+      .intro p {
+        font-size: 1.125rem;
+        color: var(--text-secondary);
+        margin-top: 0.5rem;
+      }
+      
+      ul, ol {
+        line-height: 1.8;
+        padding-left: 1.5rem;
+        margin: 0.75rem 0;
+      }
+      
+      li {
+        margin: 0.5rem 0;
+      }
+      
+      code {
+        background: var(--accent-light);
+        padding: 0.2rem 0.5rem;
+        border-radius: 4px;
+        font-family: 'SF Mono', 'Monaco', 'Courier New', monospace;
+        font-size: 0.875em;
+        color: var(--accent);
+      }
+      
+      .endpoint {
+        background: var(--bg-tertiary);
+        padding: 1rem 1.25rem;
+        border-radius: 8px;
+        margin: 0.75rem 0;
+        border-left: 3px solid var(--accent);
+      }
+      
+      .endpoint code {
+        color: var(--accent);
+        font-weight: 600;
+      }
+      
+      .endpoint p {
+        margin-top: 0.5rem;
+        color: var(--text-secondary);
+        font-size: 0.9375rem;
+      }
+      
+      a {
+        color: var(--accent);
+        text-decoration: none;
+        transition: color 0.2s;
+      }
+      
+      a:hover {
+        color: var(--accent-hover);
+      }
+      
+      /* Unified Footer */
+      .footer {
+        margin-top: auto;
+        background: var(--bg-secondary);
+        border-top: 1px solid var(--border-color);
+        padding: 1.5rem 0;
+      }
+      
+      .footer-bottom {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 1rem;
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 0 2rem;
+      }
+      
+      .footer-text {
+        color: var(--text-muted);
+        font-size: 0.8125rem;
+      }
+      
+      @media (max-width: 768px) {
+        .main-content {
+          padding: 2rem 1.5rem;
+        }
+        .header-content {
+          padding: 1rem 1.5rem;
+        }
+        h1 {
+          font-size: 2rem;
+        }
+        h2 {
+          font-size: 1.25rem;
+          margin-top: 2rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Unified Header -->
+    <header class="header">
+      <div class="header-content">
+        <a href="/app" class="logo">ResearchAssist-RAG</a>
+        <nav class="nav-links">
+          <a href="/about" class="nav-link active">About</a>
+          <a href="/app" class="nav-link">Chat</a>
+          <a href="/upload" class="nav-link">Upload</a>
+          <div class="user-menu-container" id="user-menu-container" style="display: none; position: relative;">
+            <button class="user-menu-trigger" id="user-menu-trigger" onclick="toggleUserMenu(event)">
+              <span id="user-menu-username"></span>
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" style="margin-left: 0.5rem;">
+                <path d="M4.427 6.427l3.396 3.396a.25.25 0 00.354 0l3.396-3.396A.25.25 0 0011.396 6H4.604a.25.25 0 00-.177.427z"></path>
+              </svg>
+            </button>
+            <div class="user-menu-dropdown" id="user-menu-dropdown" style="display: none;">
+              <div class="user-menu-header">
+                <div class="user-menu-avatar">
+                  <span id="user-menu-avatar-text"></span>
+                </div>
+                <div class="user-menu-info">
+                  <div class="user-menu-name" id="user-menu-name"></div>
+                  <div class="user-menu-email" id="user-menu-email"></div>
+                </div>
+              </div>
+              <div class="user-menu-divider"></div>
+              <a href="/change-password" class="user-menu-item">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                  <path d="M8 0a8 8 0 100 16A8 8 0 008 0zm0 1a7 7 0 110 14A7 7 0 018 1zM5.854 4.646a.5.5 0 10-.708.708L7.293 8l-2.147 2.646a.5.5 0 00.708.708L8 8.707l2.146 2.647a.5.5 0 00.708-.708L8.707 8l2.147-2.646a.5.5 0 00-.708-.708L8 7.293 5.854 4.646z"/>
+                </svg>
+                Change Password
+              </a>
+              <div class="user-menu-divider"></div>
+              <a href="#" class="user-menu-item" onclick="showLogoutModal(); return false;">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                  <path d="M2 2.75C2 1.784 2.784 1 3.75 1h2.5a.75.75 0 010 1.5h-2.5a.25.25 0 00-.25.25v10.5c0 .138.112.25.25.25h2.5a.75.75 0 010 1.5h-2.5A1.75 1.75 0 012 13.25V2.75z"/>
+                  <path d="M6.22 4.22a.75.75 0 011.06 0l4.25 4.25a.75.75 0 010 1.06l-4.25 4.25a.75.75 0 11-1.06-1.06L9.94 9.5H5.75a.75.75 0 010-1.5h4.19L6.22 5.28a.75.75 0 010-1.06z"/>
+                </svg>
+                Sign out
+              </a>
+            </div>
+          </div>
+          <a href="/login" class="nav-link" id="login-btn" style="display: none;">Login / Register</a>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <div class="container">
+        <div class="card intro">
+          <h1>ResearchAssist-RAG</h1>
+          <p>LLM-based Question Answering over Scientific Articles from arXiv</p>
+        </div>
+
+        <div class="card">
+          <h2>Overview</h2>
+          <p>
+            ResearchAssist-RAG is a complete Retrieval-Augmented Generation (RAG) system that enables
+            you to ask questions about scientific articles from arXiv and receive answers with proper
+            citations. The system uses a Qdrant vector database and large language models to provide
+            accurate, grounded responses.
+          </p>
+        </div>
+
+        <div class="card">
+          <h2>Features</h2>
+          
+          <h3>💬 Multi-Chat Sessions</h3>
+          <p>
+            Create and manage multiple separate chat sessions. Each conversation maintains its own
+            context, allowing you to work on different topics simultaneously. Switch between chats
+            easily using the sidebar.
+          </p>
+
+          <h3>🔍 Paper Search</h3>
+          <p>
+            Search the knowledge base by keywords. The system uses semantic search to find relevant
+            papers based on your query. Results include paper titles, snippets, and relevance scores.
+          </p>
+
+          <h3>📄 Paper Details</h3>
+          <p>View detailed information about any paper, including:</p>
+          <ul>
+            <li>Title and abstract</li>
+            <li>Categories and metadata</li>
+            <li>Direct links to arXiv pages and PDFs</li>
+          </ul>
+
+          <h3>📥 PDF Download Helper</h3>
+          <p>
+            Quickly access PDFs for any paper in the database. The system provides direct links to
+            arXiv PDFs or handles uploaded papers.
+          </p>
+
+          <h3>📝 Paper Summarization</h3>
+          <p>
+            Generate concise summaries of papers, focusing on main contributions, methods, and results.
+            Summaries are generated using the RAG pipeline for accuracy.
+          </p>
+
+          <h3>📤 Upload New Papers</h3>
+          <p>Extend the knowledge base by uploading new papers:</p>
+          <ul>
+            <li>Upload PDF files directly</li>
+            <li>Add papers by arXiv ID</li>
+            <li>Add papers by URL or DOI</li>
+            <li>Automatic duplicate detection</li>
+          </ul>
+          <p>
+            Uploaded papers are automatically chunked, embedded, and added to the search index.
+          </p>
+
+          <h3>💡 Interactive Citations</h3>
+          <p>Citations in answers are interactive. Click on any citation to:</p>
+          <ul>
+            <li>View paper details</li>
+            <li>Download the PDF</li>
+            <li>Generate a summary</li>
+            <li>Ask questions about that specific paper</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h2>How to Use</h2>
+
+          <h3>Chat Interface</h3>
+          <ol>
+            <li>Navigate to the <a href="/app">Chat page</a></li>
+            <li>Create a new chat session or select an existing one</li>
+            <li>Type your question in the input field</li>
+            <li>View the answer with citations</li>
+            <li>Click on citations to explore papers further</li>
+          </ol>
+
+          <h3>Search Feature</h3>
+          <ol>
+            <li>Use the search bar in the chat interface</li>
+            <li>Enter keywords related to your topic</li>
+            <li>Browse search results</li>
+            <li>Click on a result to view paper details</li>
+          </ol>
+
+          <h3>Upload Page</h3>
+          <ol>
+            <li>Go to the <a href="/upload">Upload page</a></li>
+            <li>Choose one of the upload methods:
+              <ul>
+                <li><strong>Upload PDF:</strong> Select a PDF file from your computer</li>
+                <li><strong>Add by Link:</strong> Provide an arXiv ID, DOI, or URL to a PDF</li>
+              </ul>
+            </li>
+            <li>Optionally provide metadata (title, authors, categories)</li>
+            <li>Submit and wait for processing</li>
+            <li>The paper will be available for search and questions once processed</li>
+          </ol>
+        </div>
+
+        <div class="card">
+          <h2>Technology Stack</h2>
+          <ul>
+            <li><strong>LLM/RAG:</strong> OpenAI GPT models</li>
+            <li><strong>Embeddings:</strong> sentence-transformers (all-MiniLM-L6-v2)</li>
+            <li><strong>Vector Database:</strong> Qdrant (with user isolation)</li>
+            <li><strong>API Framework:</strong> FastAPI</li>
+            <li><strong>Data Processing:</strong> pandas, pyarrow</li>
+            <li><strong>Text Splitting:</strong> LangChain</li>
+          </ul>
+        </div>
+      </div>
+    </main>
+
+    <!-- Simplified Footer -->
+    <footer class="footer">
+        <div class="footer-bottom">
+          <p class="footer-text">© 2024 ResearchAssist-RAG. Built for scientific research.</p>
+          <p class="footer-text">LLM-based QA over arXiv papers with proper citations.</p>
+      </div>
+    </footer>
+    
+    <script>
+      let currentUser = null;
+      
+      async function checkAuthentication() {
+        try {
+          const response = await fetch('/auth/me', {
+            credentials: 'include',
+          });
+          if (response.ok) {
+            currentUser = await response.json();
+            updateUserDisplay();
+            return true;
+          } else {
+            currentUser = null;
+            updateUserDisplay();
+            return false;
+          }
+        } catch (error) {
+          currentUser = null;
+          updateUserDisplay();
+          return false;
+        }
+      }
+      
+      function updateUserDisplay() {
+        const userMenuContainer = document.getElementById('user-menu-container');
+        const userMenuUsername = document.getElementById('user-menu-username');
+        const userMenuName = document.getElementById('user-menu-name');
+        const userMenuEmail = document.getElementById('user-menu-email');
+        const userMenuAvatarText = document.getElementById('user-menu-avatar-text');
+        const loginBtn = document.getElementById('login-btn');
+        
+        if (currentUser) {
+          if (userMenuContainer) {
+            userMenuContainer.style.display = 'block';
+          }
+          if (userMenuUsername) {
+            userMenuUsername.textContent = currentUser.username;
+          }
+          if (userMenuName) {
+            userMenuName.textContent = currentUser.username;
+          }
+          if (userMenuEmail) {
+            userMenuEmail.textContent = currentUser.email || '';
+          }
+          if (userMenuAvatarText) {
+            const initials = currentUser.username.substring(0, 2).toUpperCase();
+            userMenuAvatarText.textContent = initials;
+          }
+          if (loginBtn) {
+            loginBtn.style.display = 'none';
+          }
+        } else {
+          if (userMenuContainer) {
+            userMenuContainer.style.display = 'none';
+          }
+          if (loginBtn) {
+            loginBtn.style.display = 'block';
+          }
+        }
+      }
+      
+      function toggleUserMenu(event) {
+        event.stopPropagation();
+        const dropdown = document.getElementById('user-menu-dropdown');
+        if (dropdown) {
+          const isVisible = dropdown.style.display === 'block';
+          dropdown.style.display = isVisible ? 'none' : 'block';
+          
+          if (!isVisible) {
+            setTimeout(() => {
+              document.addEventListener('click', closeUserMenu);
+            }, 0);
+          }
+        }
+      }
+      
+      function closeUserMenu() {
+        const dropdown = document.getElementById('user-menu-dropdown');
+        if (dropdown) {
+          dropdown.style.display = 'none';
+        }
+        document.removeEventListener('click', closeUserMenu);
+      }
+      
+      function showLogoutModal() {
+        closeUserMenu();
+        const modal = document.getElementById('logout-modal');
+        if (modal) {
+          modal.classList.add('active');
+        }
+      }
+      
+      function hideLogoutModal() {
+        const modal = document.getElementById('logout-modal');
+        if (modal) {
+          modal.classList.remove('active');
+        }
+      }
+      
+      async function confirmLogout() {
+        hideLogoutModal();
+        try {
+          await fetch('/auth/logout', {
+            method: 'POST',
+            credentials: 'include',
+          });
+          window.location.href = '/app';
+        } catch (error) {
+          window.location.href = '/app';
+        }
+      }
+      
+      checkAuthentication();
+    </script>
+  </body>
+</html>
