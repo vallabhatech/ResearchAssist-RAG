@@ -7,11 +7,11 @@ from pathlib import Path
 project_root = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(project_root))
 
-from src.api.qdrant_paper_manager import QdrantPaperManager, normalize_arxiv_id
-from src.ingestion.qdrant_indexer import get_qdrant_client
-from src.ingestion.embedder import EmbeddingModel
-from src.config.settings import QDRANT_COLLECTION_PAPERS
-import logging
+from src.api.qdrant_paper_manager import QdrantPaperManager, normalize_arxiv_id  # noqa: E402
+from src.ingestion.qdrant_indexer import get_qdrant_client  # noqa: E402
+from src.ingestion.embedder import EmbeddingModel  # noqa: E402
+from src.config.settings import QDRANT_COLLECTION_PAPERS  # noqa: E402
+import logging  # noqa: E402
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)

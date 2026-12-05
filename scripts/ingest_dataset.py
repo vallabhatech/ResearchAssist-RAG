@@ -20,8 +20,6 @@ from src.ingestion.loader_arxiv import load_arxiv_dataset
 from src.ingestion.chunker import chunk_documents
 from src.ingestion.embedder import EmbeddingModel
 from src.ingestion.qdrant_indexer import build_qdrant_index
-import pandas as pd
-from tqdm import tqdm
 
 # Configure logging
 logging.basicConfig(
@@ -106,7 +104,7 @@ def main():
     logger.info(f"Total documents: {len(df)}")
     logger.info(f"Total chunks: {len(chunks_df)}")
     logger.info(f"Embeddings shape: {embeddings.shape}")
-    logger.info(f"All data uploaded to Qdrant collection")
+    logger.info("All data uploaded to Qdrant collection")
 
 
 if __name__ == "__main__":

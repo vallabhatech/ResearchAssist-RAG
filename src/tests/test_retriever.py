@@ -44,7 +44,7 @@ def test_qdrant_retriever_retrieve(mock_qdrant_client, mock_embedding_model):
         "categories": "cs.LG",
     }
     mock_result.score = 0.95
-    mock_qdrant_client.search.return_value = [mock_result]
+    mock_qdrant_client.query_points.return_value.points = [mock_result]
     
     query = "test query"
     k = 3
@@ -59,9 +59,9 @@ def test_qdrant_retriever_retrieve(mock_qdrant_client, mock_embedding_model):
     assert chunk.doc_id == "doc_1"
     assert chunk.title == "Title 1"
     assert chunk.categories == "cs.LG"
-        assert isinstance(chunk.score, float)
+    assert isinstance(chunk.score, float)
     
     # Verify that embedding model and client were called
     mock_embedding_model.embed_query.assert_called_once_with(query)
-    mock_qdrant_client.search.assert_called_once()
+    mock_qdrant_client.query_points.assert_called_once()
 

@@ -1,8 +1,6 @@
 """Tests for ingestion pipeline."""
-import pytest
 import pandas as pd
 from pathlib import Path
-import tempfile
 import json
 
 from src.ingestion.loader_arxiv import load_arxiv_dataset

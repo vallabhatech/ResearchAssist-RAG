@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 """Script to update existing papers in Qdrant with arxiv_id and doi fields."""
-import os
 import sys
 import re
 from pathlib import Path
@@ -9,9 +8,9 @@ from pathlib import Path
 project_root = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(project_root))
 
-from qdrant_client import QdrantClient
-from src.config.settings import QDRANT_URL, QDRANT_API_KEY, QDRANT_COLLECTION_PAPERS
-import logging
+from qdrant_client import QdrantClient  # noqa: E402
+from src.config.settings import QDRANT_URL, QDRANT_API_KEY, QDRANT_COLLECTION_PAPERS  # noqa: E402
+import logging  # noqa: E402
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -108,7 +107,6 @@ def update_metadata():
         
         # Apply updates in batch
         if updates:
-            from qdrant_client.http.models import PointStruct
             
             # Use set_payload for efficient updates
             for update in updates:

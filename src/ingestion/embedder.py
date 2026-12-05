@@ -1,9 +1,7 @@
 """Embedding model wrapper using sentence-transformers."""
 from typing import List
 import numpy as np
-from sentence_transformers import SentenceTransformer
 import logging
-import torch
 
 logger = logging.getLogger(__name__)
 
@@ -18,6 +16,9 @@ class EmbeddingModel:
         Args:
             model_name: Name of the sentence-transformers model to use.
         """
+        from sentence_transformers import SentenceTransformer
+        import torch
+
         logger.info(f"Loading embedding model: {model_name}")
         self.model = SentenceTransformer(model_name)
         self.model_name = model_name

@@ -1,9 +1,9 @@
 """RAG pipeline combining retrieval and generation."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import List, Optional, Dict, Union
 import re
 import logging
-from src.rag.retriever import VectorRetriever, RetrievedChunk
+from src.rag.retriever import VectorRetriever
 from src.rag.qdrant_retriever import QdrantRetriever
 from src.rag.generator import LLMGenerator
 
@@ -65,6 +65,11 @@ class RAGPipeline:
         Returns:
             RAGResponse with answer and citations.
         """
+        if not isinstance(question, str) or not question.strip():
+            raise ValueError("question must not be empty")
+        if k < 1:
+            raise ValueError("k must be positive")
+        question = question.strip()
         # Step 1: Retrieve relevant chunks
         if self.is_qdrant:
             # Qdrant retriever with user_id support
@@ -85,6 +90,20 @@ class RAGPipeline:
                 citations=[],
             )
         
+        # Limit context before generation so citations can only refer to exposed chunks.
+        bounded_chunks = []
+        remaining = 16000
+        for chunk in retrieved_chunks:
+            if remaining <= 0:
+                break
+            text = chunk.text[:remaining]
+            if text.strip():
+                bounded_chunks.append(replace(chunk, text=text))
+                remaining -= len(text)
+        retrieved_chunks = bounded_chunks
+        if not retrieved_chunks:
+            return RAGResponse(answer="I couldn't find any relevant information to answer your question.", citations=[])
+
         # Step 2: Generate answer using LLM
         answer = self.generator.generate_answer(question, retrieved_chunks, conversation_history)
         
@@ -121,7 +140,7 @@ class RAGPipeline:
                             doc_id_to_chunk[chunk.doc_id] = chunk
                 
                 # Build citations only for doc_ids that LLM mentioned
-                for doc_id in cited_doc_ids:
+                for doc_id in dict.fromkeys(cited_doc_ids):
                     if doc_id in doc_id_to_chunk:
                         chunk = doc_id_to_chunk[doc_id]
                         citations.append(

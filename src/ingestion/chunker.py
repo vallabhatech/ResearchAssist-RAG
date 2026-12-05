@@ -1,6 +1,5 @@
 """Document chunking utilities."""
 import pandas as pd
-from typing import Optional
 try:
     from langchain_text_splitters import RecursiveCharacterTextSplitter
 except ImportError:
@@ -31,6 +30,12 @@ def chunk_documents(
     """
     logger.info(f"Chunking {len(df)} documents with chunk_size={chunk_size}, overlap={chunk_overlap}")
     
+    if chunk_size <= 0 or chunk_overlap < 0 or chunk_overlap >= chunk_size:
+        raise ValueError("chunk_size must be positive and 0 <= chunk_overlap < chunk_size")
+    missing = {"id", text_column} - set(df.columns)
+    if missing:
+        raise ValueError(f"Missing required columns: {sorted(missing)}")
+
     # Initialize text splitter
     text_splitter = RecursiveCharacterTextSplitter(
         chunk_size=chunk_size,
@@ -41,14 +46,16 @@ def chunk_documents(
     
     chunk_records = []
     
-    for idx, row in df.iterrows():
+    for idx, (_, row) in enumerate(df.iterrows()):
         doc_id = row["id"]
         title = row.get("title", "")
         categories = row.get("categories", "")
         abstract = row.get("abstract", "")
         text = row[text_column]
         
-        # Split text into chunks
+        # Missing or whitespace-only text has no searchable content.
+        if not isinstance(text, str) or not text.strip():
+            continue
         chunks = text_splitter.split_text(text)
         
         # Create a record for each chunk
@@ -61,17 +68,17 @@ def chunk_documents(
                 "categories": categories,
             }
             # Include abstract if available
-            if abstract:
+            if isinstance(abstract, str) and abstract.strip():
                 chunk_record["abstract"] = abstract
             chunk_records.append(chunk_record)
         
         if (idx + 1) % 1000 == 0:
             logger.info(f"Processed {idx + 1} documents, created {len(chunk_records)} chunks so far")
     
-    chunks_df = pd.DataFrame(chunk_records)
+    chunks_df = pd.DataFrame(chunk_records, columns=["doc_id", "chunk_id", "chunk_text", "title", "categories", "abstract"])
     
     logger.info(f"Created {len(chunks_df)} chunks from {len(df)} documents")
-    logger.info(f"Average chunks per document: {len(chunks_df) / len(df):.2f}")
+    logger.info(f"Average chunks per document: {len(chunks_df) / len(df) if len(df) else 0:.2f}")
     
     return chunks_df
 

@@ -8,20 +8,20 @@ import re
 from fastapi import FastAPI, Depends, HTTPException, Request, UploadFile, File, Form, Query
 from fastapi import Request as HTTPRequest
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, RedirectResponse, StreamingResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
 from src.api.schemas import (
     QuestionRequest, AnswerResponse, Citation,
-    PaperMetadata, PaperExistsRequest, PaperExistsResponse,
-    PaperUploadRequest, PaperUploadResponse,
-    PaperSummaryRequest, PaperSummaryResponse,
-    SearchRequest, SearchResponse, SearchResult,
+    PaperMetadata, PaperExistsResponse,
+    PaperUploadResponse,
+    PaperSummaryResponse,
+    SearchResponse, SearchResult,
     AskAboutPaperRequest,
     RegisterRequest, LoginRequest, AuthResponse, UserInfo,
     ChangePasswordRequest, ChangePasswordResponse,
 )
-from src.api.qdrant_dependencies import get_rag_pipeline, get_paper_manager, get_retriever
+from src.api.qdrant_dependencies import get_rag_pipeline, get_paper_manager
 from src.api.qdrant_conversation_manager import get_conversation_manager
 from src.api.auth import get_user_id, get_optional_user_id
 from src.api.user_manager import get_user_manager
@@ -1364,7 +1364,7 @@ def delete_all_conversations(user_id: str = Depends(get_user_id)):
 @app.get("/login", response_class=HTMLResponse)
 def login_page(request: Request):
     """Serve the login/registration page."""
-    return templates.TemplateResponse("login.html", {"request": request})
+    return templates.TemplateResponse(request=request, name="login.html", context={})
 
 
 @app.get("/change-password", response_class=HTMLResponse)
@@ -1372,32 +1372,32 @@ def change_password_page(request: Request, user_id: Optional[str] = Depends(get_
     """Serve the change password page (requires authentication)."""
     if not user_id:
         return RedirectResponse(url="/login")
-    return templates.TemplateResponse("change_password.html", {"request": request})
+    return templates.TemplateResponse(request=request, name="change_password.html", context={})
 
 
 @app.get("/app", response_class=HTMLResponse)
 def rag_ui(request: Request, user_id: Optional[str] = Depends(get_optional_user_id)):
     """Serve the chat web UI (no specific conversation)."""
-    return templates.TemplateResponse("index.html", {"request": request})
+    return templates.TemplateResponse(request=request, name="index.html", context={})
 
 
 @app.get("/app/{conversation_id}", response_class=HTMLResponse)
 def rag_ui_conversation(request: Request, conversation_id: str, user_id: Optional[str] = Depends(get_optional_user_id)):
     """Serve the chat web UI for a specific conversation ID."""
     # Frontend will read conversation_id from the URL path
-    return templates.TemplateResponse("index.html", {"request": request})
+    return templates.TemplateResponse(request=request, name="index.html", context={})
 
 
 @app.get("/about", response_class=HTMLResponse)
 def about_page(request: Request):
     """Serve the About/Documentation page."""
-    return templates.TemplateResponse("about.html", {"request": request})
+    return templates.TemplateResponse(request=request, name="about.html", context={})
 
 
 @app.get("/upload", response_class=HTMLResponse)
 def upload_page(request: Request, user_id: Optional[str] = Depends(get_optional_user_id)):
     """Serve the Upload page. Authentication is optional - frontend will handle login prompts."""
-    return templates.TemplateResponse("upload.html", {"request": request})
+    return templates.TemplateResponse(request=request, name="upload.html", context={})
 
 
 @app.get("/")

@@ -19,7 +19,7 @@ def main():
         print(f"Connecting to Qdrant at {QDRANT_URL}...")
         client = get_qdrant_client()
         
-        print(f"✓ Connected to Qdrant successfully!")
+        print("✓ Connected to Qdrant successfully!")
         print("")
         
         # Check collections
@@ -45,7 +45,7 @@ def main():
             print(f"✓ Papers collection: {info.points_count} points")
         
         if QDRANT_COLLECTION_CONVERSATIONS not in collection_names:
-            print(f"✓ Conversations collection will be created on first use")
+            print("✓ Conversations collection will be created on first use")
         else:
             info = client.get_collection(QDRANT_COLLECTION_CONVERSATIONS)
             print(f"✓ Conversations collection: {info.points_count} points")
