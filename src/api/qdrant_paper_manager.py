@@ -1,17 +1,14 @@
 """Qdrant-based paper management for uploading and checking papers with user isolation."""
 import pandas as pd
 import numpy as np
-from pathlib import Path
 from typing import Optional, Tuple, Dict, Any, List
 import logging
-import uuid
 import hashlib
 import requests
 import re
 from io import BytesIO
 
 from src.config.settings import (
-    QDRANT_COLLECTION_PAPERS,
     CHUNK_SIZE,
     CHUNK_OVERLAP,
     EMBEDDING_BATCH_SIZE,
@@ -19,8 +16,6 @@ from src.config.settings import (
 from src.ingestion.chunker import chunk_documents
 from src.ingestion.embedder import EmbeddingModel
 from src.ingestion.qdrant_indexer import (
-    get_qdrant_client,
-    build_qdrant_index,
     ensure_collection_exists,
 )
 from qdrant_client import QdrantClient
@@ -35,7 +30,7 @@ try:
     PDF_LIB = "PyPDF2"
 except ImportError:
     try:
-        import pdfplumber
+        import pdfplumber  # noqa: F401
         PDF_AVAILABLE = True
         PDF_LIB = "pdfplumber"
     except ImportError:

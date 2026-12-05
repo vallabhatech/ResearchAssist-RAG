@@ -1,7 +1,7 @@
 """Qdrant vector index building and management."""
 import numpy as np
 import pandas as pd
-from typing import List, Dict, Any, Optional
+from typing import Optional
 import logging
 import hashlib
 import re
@@ -13,7 +13,6 @@ from src.config.settings import (
     QDRANT_URL,
     QDRANT_API_KEY,
     QDRANT_COLLECTION_PAPERS,
-    EMBEDDING_MODEL_NAME,
     QDRANT_TIMEOUT,
 )
 
@@ -127,6 +126,10 @@ def build_qdrant_index(
         collection_name: Name of the Qdrant collection.
         user_id: Optional user ID for user-specific papers (None for shared arXiv papers).
     """
+    if embeddings.ndim != 2 or not embeddings.shape[0] or not embeddings.shape[1]:
+        raise ValueError("embeddings must be a nonempty two-dimensional array")
+    if not np.isfinite(embeddings).all():
+        raise ValueError("embeddings must be finite")
     n_chunks, embedding_dim = embeddings.shape
     
     if len(metadata) != n_chunks:
@@ -149,7 +152,8 @@ def build_qdrant_index(
     for idx, (embedding, row) in enumerate(zip(embeddings, metadata.itertuples())):
         # Create point ID (unique identifier) - Qdrant requires integer or UUID
         # Use hash to convert string to integer while maintaining uniqueness
-        point_id_str = f"{row.doc_id}_{row.chunk_id}"
+        point_id_str = (f"{row.doc_id}_{row.chunk_id}_{user_id}" if user_id
+                        else f"{row.doc_id}_{row.chunk_id}")
         point_id = int(hashlib.md5(point_id_str.encode()).hexdigest(), 16) % (2**63)
         
         # Prepare payload (metadata)

@@ -7,10 +7,10 @@ from pathlib import Path
 project_root = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(project_root))
 
-from qdrant_client import QdrantClient
-from src.config.settings import QDRANT_URL, QDRANT_API_KEY, QDRANT_COLLECTION_PAPERS
-import logging
-import re
+from qdrant_client import QdrantClient  # noqa: E402
+from src.config.settings import QDRANT_URL, QDRANT_API_KEY, QDRANT_COLLECTION_PAPERS  # noqa: E402
+import logging  # noqa: E402
+import re  # noqa: E402
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)

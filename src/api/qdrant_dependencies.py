@@ -14,7 +14,6 @@ from src.rag.qdrant_retriever import QdrantRetriever
 from src.rag.generator import LLMGenerator
 from src.rag.pipeline import RAGPipeline
 from src.api.qdrant_paper_manager import QdrantPaperManager
-from src.api.qdrant_conversation_manager import get_conversation_manager
 
 logger = logging.getLogger(__name__)
 

@@ -4,10 +4,8 @@ from dataclasses import dataclass
 from typing import List, Optional
 from qdrant_client import QdrantClient
 from qdrant_client.http import models
-from qdrant_client.http.models import PayloadSchemaType
 
 from src.ingestion.embedder import EmbeddingModel
-from src.config.settings import QDRANT_COLLECTION_PAPERS
 import logging
 
 logger = logging.getLogger(__name__)
@@ -66,14 +64,19 @@ class QdrantRetriever:
         Returns:
             List of RetrievedChunk objects, sorted by similarity (highest first).
         """
+        if not isinstance(query, str) or not query.strip():
+            raise ValueError("query must not be empty")
+        if k < 1:
+            raise ValueError("k must be positive")
         # Embed query
         query_embedding = self.embedding_model.embed_query(query)
         query_embedding = query_embedding.astype(np.float32)
         
         # Normalize embedding
         norm = np.linalg.norm(query_embedding)
-        if norm > 0:
-            query_embedding = query_embedding / norm
+        if not np.isfinite(query_embedding).all() or not np.isfinite(norm) or norm == 0:
+            raise ValueError("query embedding must contain finite nonzero values")
+        query_embedding = query_embedding / norm
         
         # Build filter conditions
         filter_conditions = []
@@ -137,22 +140,6 @@ class QdrantRetriever:
                 )
             )
         
-        # Ensure required payload index on is_user_uploaded exists (idempotent)
-        try:
-            self.client.create_payload_index(
-                collection_name=self.collection_name,
-                field_name="is_user_uploaded",
-                field_schema=PayloadSchemaType.BOOL,
-            )
-            logger.info(
-                f"Ensured payload index on 'is_user_uploaded' for {self.collection_name}"
-            )
-        except Exception as index_err:
-            # Index may already exist or server may not support payload indexes
-            logger.warning(
-                f"Could not ensure payload index on 'is_user_uploaded': {index_err}"
-            )
-        
         # Build final filter
         query_filter = None
         if filter_conditions:
@@ -179,13 +166,16 @@ class QdrantRetriever:
             # response may be a wrapper with .points or already a list
             search_results = getattr(response, "points", response)
         except Exception as e:
-            logger.error(f"Error searching Qdrant: {e}")
-            return []
+            logger.exception("Error searching Qdrant")
+            raise RuntimeError("Unable to retrieve documents from Qdrant") from e
         
         # Build RetrievedChunk objects
         retrieved_chunks = []
         for result in search_results:
-            payload = result.payload
+            payload = result.payload or {}
+            if not payload.get("doc_id") or not payload.get("chunk_text"):
+                logger.warning("Skipping search result with missing document ID or text")
+                continue
             retrieved_chunks.append(
                 RetrievedChunk(
                     doc_id=payload.get("doc_id", ""),

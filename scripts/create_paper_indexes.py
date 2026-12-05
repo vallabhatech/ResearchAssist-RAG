@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 """Script to create payload indexes on the papers collection in Qdrant."""
-import os
 import sys
 from pathlib import Path
 
@@ -8,10 +7,10 @@ from pathlib import Path
 project_root = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(project_root))
 
-from qdrant_client import QdrantClient
-from qdrant_client.http.models import PayloadSchemaType
-from src.config.settings import QDRANT_URL, QDRANT_API_KEY, QDRANT_COLLECTION_PAPERS
-import logging
+from qdrant_client import QdrantClient  # noqa: E402
+from qdrant_client.http.models import PayloadSchemaType  # noqa: E402
+from src.config.settings import QDRANT_URL, QDRANT_API_KEY, QDRANT_COLLECTION_PAPERS  # noqa: E402
+import logging  # noqa: E402
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)

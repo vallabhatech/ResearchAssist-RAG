@@ -1,6 +1,12 @@
 # ResearchAssist-RAG: LLM-based Question Answering over Scientific Articles
 
-A complete, production-style RAG (Retrieval-Augmented Generation) system that answers questions about scientific articles from arXiv, with proper citations.
+> **Development status:** This project remains a prototype and has not been verified against a live Qdrant instance or model service in this update. Set a unique `JWT_SECRET_KEY` of at least 32 characters before logging in. Passwords are stored using salted PBKDF2; legacy SHA-256 hashes are upgraded on successful login. Existing accounts that do not log in retain their legacy hashes until they do.
+
+The RAG pipeline now rejects blank questions and invalid query embeddings, propagates Qdrant search failures, and limits retrieved text to 16,000 characters before generation. Citation IDs are restricted to documents actually included in that bounded context and are deduplicated. This is a character budget, not a model-token guarantee. Retrieved text is untrusted; LLM citations are not proof of factual support and should be checked against the original paper.
+
+Indexing retains the existing shared point IDs and uses the existing user-upload ID convention for user-specific documents. Back up Qdrant before changing or reindexing data. No live Qdrant or LLM integration has been verified for this change.
+
+Run the offline test suite with `python -m pytest -q` and lint with `ruff check .`. These tests mock external services; passing them does not establish retrieval quality or production readiness.
 
 ## 🚀 Try It Online
 
@@ -13,7 +19,7 @@ You can interact with the live application on Hugging Face Spaces:
 - 📄 **Paper Details**: View paper metadata and download PDFs
 - 🎯 **Paper-Specific Q&A**: Ask questions about specific papers
 
-The application is fully functional and ready to use!
+The availability of this third-party demo has not been verified.
 
 ## Project Overview
 
@@ -67,7 +73,7 @@ ResearchAssist-RAG is an end-to-end system that:
 - **Data Processing**: pandas, pyarrow
 - **Text Splitting**: LangChain
 - **Authentication**: JWT-based authentication with user registration/login
-- **Password Hashing**: Secure password storage using SHA-256
+- **Password Hashing**: Salted PBKDF2-HMAC-SHA256; legacy hashes migrate at login
 - **Containerization**: Docker
 
 ## Architecture
@@ -101,8 +107,8 @@ FastAPI ← RAG Pipeline ← Generator ← Qdrant Retriever ← Query
 
 1. **Clone the repository**:
    ```bash
-   git clone https://github.com/YOUR_USERNAME/researchassist-rag.git
-   cd researchassist-rag
+   git clone https://github.com/vallabhatech/ResearchAssist-RAG.git
+   cd ResearchAssist-RAG
    ```
 
 2. **Create a virtual environment**:
@@ -122,15 +128,14 @@ FastAPI ← RAG Pipeline ← Generator ← Qdrant Retriever ← Query
    OPENAI_API_KEY=your_api_key_here
    QDRANT_URL=http://localhost:6333
    QDRANT_API_KEY=your_qdrant_key  # Optional, for Qdrant Cloud
-   JWT_SECRET_KEY=your-secret-key-change-in-production  # For JWT authentication
-   ALLOW_ANONYMOUS=false  # Set to true for anonymous access (optional)
+   JWT_SECRET_KEY=<unique-random-secret-at-least-32-characters>  # Required for JWT authentication
    ```
 
 ### Setting up Qdrant
 
 ```bash
 # Option 1: Using Docker (recommended for local)
-docker-compose -f docker-compose.qdrant.yml up -d
+docker run --rm -p 6333:6333 -p 6334:6334 qdrant/qdrant
 
 # Option 2: Use Qdrant Cloud
 # Sign up at https://cloud.qdrant.io and get your cluster URL
@@ -141,7 +146,7 @@ docker-compose -f docker-compose.qdrant.yml up -d
 After Qdrant is running, build the vector index:
 
 ```bash
-python scripts/ingest_dataset.py --dataset data/raw/arxiv-metadata-oai-snapshot.json
+python -m scripts.ingest_dataset
 ```
 
 ### Running the API
@@ -217,12 +222,10 @@ Configuration is managed through environment variables. Key settings:
 - `QDRANT_API_KEY`: Qdrant API key (optional, for Qdrant Cloud)
 - `QDRANT_COLLECTION_PAPERS`: Papers collection name (default: `papers`)
 - `QDRANT_COLLECTION_CONVERSATIONS`: Conversations collection name (default: `conversations`)
-- `QDRANT_COLLECTION_USERS`: Users collection name (default: `conversations_users`)
 - `CHUNK_SIZE`: Size of text chunks (default: `512`)
 - `CHUNK_OVERLAP`: Overlap between chunks (default: `64`)
 - `RETRIEVAL_K`: Number of chunks to retrieve (default: `5`)
-- `JWT_SECRET_KEY`: Secret key for JWT tokens (required for production)
-- `ALLOW_ANONYMOUS`: Allow anonymous access without login (default: `false`)
+- `JWT_SECRET_KEY`: Unique signing secret, at least 32 characters (required for login)
 
 ## API Endpoints
 
@@ -270,7 +273,6 @@ Configuration is managed through environment variables. Key settings:
 - **Password Management**: Users can change their passwords securely
 - **User Profile Menu**: Dropdown menu with user info, change password, and logout options
 - **Session Management**: Secure cookie-based authentication with JWT tokens
-- **Local development**: Set `ALLOW_ANONYMOUS=true` for anonymous access (optional)
 
 ## Docker Deployment
 
@@ -278,16 +280,17 @@ Configuration is managed through environment variables. Key settings:
 
 ```bash
 docker build -t researchassist-rag .
-docker run -p 8000:8000 \
+docker run -p 8000:7860 \
   -e OPENAI_API_KEY=your_key \
   -e QDRANT_URL=your_qdrant_url \
+  -e JWT_SECRET_KEY=your_unique_secret_at_least_32_characters \
   researchassist-rag
 ```
 
 ### Docker Compose
 
 ```bash
-docker-compose -f docker-compose.qdrant.yml up -d
+docker run --rm -p 6333:6333 -p 6334:6334 qdrant/qdrant
 ```
 
 ## Testing

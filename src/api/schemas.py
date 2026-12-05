@@ -1,12 +1,19 @@
 """Pydantic schemas for FastAPI requests and responses."""
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, field_validator
 from typing import List, Optional
 
 
 class QuestionRequest(BaseModel):
     """Request schema for asking a question."""
-    question: str
+    question: str = Field(min_length=1, max_length=10000)
     conversation_id: Optional[str] = None
+
+    @field_validator("question")
+    @classmethod
+    def question_not_blank(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("question must not be blank")
+        return value.strip()
 
 
 class Citation(BaseModel):

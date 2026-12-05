@@ -1,10 +1,11 @@
 """User management with Qdrant storage."""
 import hashlib
+import hmac
+import secrets
 import uuid
 from typing import Optional, Dict, Any
 from datetime import datetime
 import logging
-from qdrant_client import QdrantClient
 from qdrant_client.http import models
 from qdrant_client.http.models import PayloadSchemaType
 
@@ -81,8 +82,27 @@ class UserManager:
                 raise
     
     def _hash_password(self, password: str) -> str:
-        """Hash password using SHA-256."""
-        return hashlib.sha256(password.encode()).hexdigest()
+        """Hash a password with a unique salt and PBKDF2-HMAC-SHA256."""
+        salt = secrets.token_hex(16)
+        iterations = 600_000
+        digest = hashlib.pbkdf2_hmac("sha256", password.encode(), bytes.fromhex(salt), iterations)
+        return f"pbkdf2_sha256${iterations}${salt}${digest.hex()}"
+
+    def _verify_password(self, password: str, stored: str) -> bool:
+        if stored.startswith("pbkdf2_sha256$"):
+            try:
+                _, rounds, salt, expected = stored.split("$")
+                iterations = int(rounds)
+                if not 1 <= iterations <= 2_000_000:
+                    return False
+                digest = hashlib.pbkdf2_hmac("sha256", password.encode(), bytes.fromhex(salt), iterations)
+                return hmac.compare_digest(digest.hex(), expected)
+            except (ValueError, TypeError):
+                return False
+        # Legacy accounts are upgraded after a successful login.
+        legacy = hashlib.sha256(password.encode()).hexdigest()
+        return hmac.compare_digest(legacy, stored)
+
     
     def register_user(self, username: str, email: str, password: str) -> Dict[str, Any]:
         """
@@ -155,9 +175,16 @@ class UserManager:
         if not user:
             return None
         
-        password_hash = self._hash_password(password)
-        if user["password_hash"] != password_hash:
+        stored = user.get("password_hash", "")
+        if not isinstance(stored, str) or not self._verify_password(password, stored):
             return None
+        if not stored.startswith("pbkdf2_sha256$"):
+            point_id = int(hashlib.md5(user["user_id"].encode()).hexdigest(), 16) % (2**63)
+            self.client.set_payload(
+                collection_name=self.collection_name,
+                payload={"password_hash": self._hash_password(password)},
+                points=[point_id], wait=True,
+            )
         
         # Return user info (without password hash)
         return {
@@ -257,7 +284,6 @@ class UserManager:
         if not user:
             raise ValueError("User not found")
         
-        old_password_hash = self._hash_password(old_password)
         stored_password_hash = None
         
         results = self.client.scroll(
@@ -276,7 +302,7 @@ class UserManager:
         if results[0]:
             stored_password_hash = results[0][0].payload.get("password_hash")
         
-        if not stored_password_hash or stored_password_hash != old_password_hash:
+        if not stored_password_hash or not self._verify_password(old_password, stored_password_hash):
             raise ValueError("Current password is incorrect")
         
         if len(new_password) < 6:
